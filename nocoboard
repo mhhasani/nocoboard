@@ -40,12 +40,12 @@ open_window() {
   for browser in google-chrome google-chrome-stable chromium chromium-browser brave-browser microsoft-edge; do
     if command -v "$browser" >/dev/null 2>&1; then
       mkdir -p "$DATA/window"
-      nohup "$browser" --user-data-dir="$DATA/window" --class=nocoboard --app="$URL" --start-maximized \
+      nohup "$browser" --user-data-dir="$DATA/window" --class=nocoboard --app="${URL}?app=1" --start-maximized \
         --no-first-run --no-default-browser-check >/dev/null 2>&1 &
       return
     fi
   done
-  xdg-open "$URL" >/dev/null 2>&1 &
+  xdg-open "${URL}?app=1" >/dev/null 2>&1 &
 }
 
 case "${1:-open}" in
@@ -55,6 +55,12 @@ case "${1:-open}" in
   restart) "$0" stop; start; echo "NocoBoard: $URL" ;;
   status) if running; then echo "running at $URL"; else echo "stopped"; fi ;;
   logs) if has_service; then journalctl --user -u nocoboard.service -n 100 --no-pager; else tail -n 100 "$LOG"; fi ;;
+  update)
+    if [ -n "${SRC:-}" ] && [ -f "$SRC/install.sh" ]; then
+      [ -d "$SRC/.git" ] && command -v git >/dev/null 2>&1 && git -C "$SRC" pull --ff-only --quiet || true
+      exec sh "$SRC/install.sh"
+    fi
+    curl -fsSL https://raw.githubusercontent.com/mhhasani/nocoboard/main/install.sh | sh ;;
   demo) NOCOBOARD_PORT=47339 TASK_BOARD_DEMO=1 exec "$PY" -B "$APP/board.py" --port 47339 ;;
   uninstall)
     if has_service; then
@@ -66,5 +72,5 @@ case "${1:-open}" in
     if [ "${2:-}" = "--purge" ]; then rm -rf "${XDG_CONFIG_HOME:-$HOME/.config}/nocoboard"; fi
     rm -rf "$DATA"
     echo "NocoBoard removed.${2:+ Settings and sign-in removed too.}" ;;
-  *) echo "usage: nocoboard [open|start|stop|restart|status|logs|demo|uninstall [--purge]]" >&2; exit 2 ;;
+  *) echo "usage: nocoboard [open|start|stop|restart|status|logs|update|demo|uninstall [--purge]]" >&2; exit 2 ;;
 esac

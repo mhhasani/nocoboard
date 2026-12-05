@@ -1591,6 +1591,18 @@ function confirmLeaveSilent() { const ta = document.querySelector(".editor texta
 applyChrome();
 $("#main").replaceChildren(renderBoard());
 load().then(() => { const m = location.hash.match(/^#task-(\d+)/); if (m) openCard(+m[1], true); });
+// Installed app: one window at a time. A newly opened app window asks older ones to close; one with an
+// unsaved description edit stays open.
+if (new URLSearchParams(location.search).has("app") && "BroadcastChannel" in window) {
+  const me = Math.random().toString(36).slice(2), born = Date.now(), channel = new BroadcastChannel("nocoboard-app");
+  channel.onmessage = e => {
+    if (e.data?.type !== "hello" || e.data.id === me || e.data.born < born) return;
+    const ta = document.querySelector(".editor textarea");
+    if (S.editing && ta && ta.value !== (tasksById().get(S.open)?.description || "")) return;
+    window.close();
+  };
+  channel.postMessage({ type: "hello", id: me, born });
+}
 setInterval(() => { if (!document.hidden && S.open == null && S.dragging == null && !S.editing && !document.querySelector(".composer")) load(); }, 5 * 60 * 1000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden && S.data && !S.editing && Date.now() - new Date(S.data.refreshed) > 5 * 60 * 1000) load(); });
 </script>

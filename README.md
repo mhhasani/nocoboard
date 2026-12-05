@@ -40,8 +40,9 @@ curl -fsSL https://raw.githubusercontent.com/mhhasani/nocoboard/main/install.sh 
 ```
 
 or from a clone: `./install.sh`. Then open **NocoBoard** from the app menu (or run `nocoboard open`).
-`nocoboard status | logs | restart | stop | demo | uninstall [--purge]` manage it. Run the installer again to
-update.
+`nocoboard update` installs the latest version (from your clone, after `git pull`, or from GitHub).
+`nocoboard status | logs | restart | stop | demo | uninstall [--purge]` manage it. Only one app window is
+open at a time.
 
 **Any OS, no install**: `python3 board.py` and open <http://127.0.0.1:47330>.
 

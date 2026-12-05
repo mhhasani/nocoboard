@@ -37,6 +37,9 @@ if [ -z "$SRC" ] || [ ! -f "$SRC/board.py" ]; then
   say "Downloading NocoBoard"
   curl -fsSL "$REPO_TARBALL" | tar -xz -C "$TMP"
   SRC="$(find "$TMP" -maxdepth 1 -mindepth 1 -type d | head -n 1)"
+  FROM_CLONE=""
+else
+  FROM_CLONE="$SRC"
 fi
 
 # 3. Copy the app (your settings live in ~/.config/nocoboard and are never touched).
@@ -59,6 +62,7 @@ Comment=Your NocoDB tasks as a board
 Exec=$APP/nocoboard open
 Icon=$APP/assets/icon.svg
 Terminal=false
+SingleMainWindow=true
 Categories=Office;ProjectManagement;
 StartupWMClass=nocoboard
 EOF
@@ -93,7 +97,7 @@ EOF
 else
   say "No systemd user session; 'nocoboard open' will start the board when needed"
 fi
-printf 'PY=%s\nPORT=%s\n' "$PY" "$PORT" > "$DATA/env"
+printf 'PY=%s\nPORT=%s\nSRC=%s\n' "$PY" "$PORT" "$FROM_CLONE" > "$DATA/env"
 
 say "Done. Open NocoBoard from the app menu, or run: nocoboard open"
 case ":$PATH:" in *":$BIN:"*) ;; *) say "Add $BIN to PATH to use the nocoboard command." ;; esac
