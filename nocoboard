@@ -10,8 +10,18 @@ PORT="${NOCOBOARD_PORT:-${PORT:-47330}}"
 URL="http://127.0.0.1:$PORT/"
 LOG="$DATA/board.log"
 
+notify() { echo "$1" >&2; command -v notify-send >/dev/null 2>&1 && notify-send -i "$APP/assets/icon.svg" NocoBoard "$1" || true; }
 has_service() { command -v systemctl >/dev/null 2>&1 && systemctl --user cat nocoboard.service >/dev/null 2>&1; }
-running() { curl -fs -o /dev/null --max-time 2 "${URL}api/setup" 2>/dev/null || curl -fs -o /dev/null --max-time 2 "$URL" 2>/dev/null; }
+# Is a board answering on the port? (Python, because curl is not on every desktop.)
+running() {
+  "$PY" - "$URL" <<'PYEOF' 2>/dev/null
+import sys, urllib.request
+try:
+    urllib.request.urlopen(sys.argv[1], timeout=2)
+except Exception:
+    sys.exit(1)
+PYEOF
+}
 
 start() {
   running && return 0
@@ -21,14 +31,17 @@ start() {
     mkdir -p "$DATA"
     NOCOBOARD_PORT="$PORT" nohup "$PY" -B "$APP/board.py" --port "$PORT" >>"$LOG" 2>&1 &
   fi
-  i=0; until running; do i=$((i + 1)); [ $i -gt 40 ] && { echo "NocoBoard did not start; see: nocoboard logs" >&2; exit 1; }; sleep 0.25; done
+  i=0; until running; do i=$((i + 1)); [ $i -gt 60 ] && { notify "NocoBoard did not start. Run: nocoboard logs"; exit 1; }; sleep 0.25; done
 }
 
 open_window() {
-  # An app-style window when a Chromium-based browser is installed, otherwise the default browser.
+  # Its own app window: a separate browser profile, so it gets its own dock icon, opens maximized and
+  # closes like any app. You sign in to NocoDB in it once (the Connect step does that).
   for browser in google-chrome google-chrome-stable chromium chromium-browser brave-browser microsoft-edge; do
     if command -v "$browser" >/dev/null 2>&1; then
-      nohup "$browser" --app="$URL" --class=nocoboard >/dev/null 2>&1 &
+      mkdir -p "$DATA/window"
+      nohup "$browser" --user-data-dir="$DATA/window" --class=nocoboard --app="$URL" --start-maximized \
+        --no-first-run --no-default-browser-check >/dev/null 2>&1 &
       return
     fi
   done

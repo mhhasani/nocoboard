@@ -82,6 +82,12 @@ WantedBy=default.target
 EOF
   systemctl --user daemon-reload
   systemctl --user enable nocoboard.service >/dev/null 2>&1
+  # A board started by hand (./start.sh) on the same port would block the service: hand the port over.
+  holder="$(ss -ltnpH "sport = :$PORT" 2>/dev/null | grep -o 'pid=[0-9]*' | head -n 1 | cut -d= -f2)"
+  if [ -n "$holder" ] && tr '\0' ' ' < "/proc/$holder/cmdline" 2>/dev/null | grep -q 'board\.py'; then
+    say "Stopping the board already running on port $PORT (the service replaces it)"
+    kill "$holder"; sleep 1
+  fi
   systemctl --user restart nocoboard.service
   say "Service running (starts at login)"
 else
