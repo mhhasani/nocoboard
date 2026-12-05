@@ -1,0 +1,57 @@
+#!/bin/sh
+# nocoboard open | start | stop | restart | status | logs | demo | uninstall [--purge]
+set -eu
+
+APP="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
+DATA="${XDG_DATA_HOME:-$HOME/.local/share}/nocoboard"
+[ -f "$DATA/env" ] && . "$DATA/env"
+PY="${PY:-python3}"
+PORT="${NOCOBOARD_PORT:-${PORT:-47330}}"
+URL="http://127.0.0.1:$PORT/"
+LOG="$DATA/board.log"
+
+has_service() { command -v systemctl >/dev/null 2>&1 && systemctl --user cat nocoboard.service >/dev/null 2>&1; }
+running() { curl -fs -o /dev/null --max-time 2 "${URL}api/setup" 2>/dev/null || curl -fs -o /dev/null --max-time 2 "$URL" 2>/dev/null; }
+
+start() {
+  running && return 0
+  if has_service; then
+    systemctl --user start nocoboard.service
+  else
+    mkdir -p "$DATA"
+    NOCOBOARD_PORT="$PORT" nohup "$PY" -B "$APP/board.py" --port "$PORT" >>"$LOG" 2>&1 &
+  fi
+  i=0; until running; do i=$((i + 1)); [ $i -gt 40 ] && { echo "NocoBoard did not start; see: nocoboard logs" >&2; exit 1; }; sleep 0.25; done
+}
+
+open_window() {
+  # An app-style window when a Chromium-based browser is installed, otherwise the default browser.
+  for browser in google-chrome google-chrome-stable chromium chromium-browser brave-browser microsoft-edge; do
+    if command -v "$browser" >/dev/null 2>&1; then
+      nohup "$browser" --app="$URL" --class=nocoboard >/dev/null 2>&1 &
+      return
+    fi
+  done
+  xdg-open "$URL" >/dev/null 2>&1 &
+}
+
+case "${1:-open}" in
+  open) start; open_window ;;
+  start) start; echo "NocoBoard: $URL" ;;
+  stop) if has_service; then systemctl --user stop nocoboard.service; else pkill -f "$APP/board.py" || true; fi ;;
+  restart) "$0" stop; start; echo "NocoBoard: $URL" ;;
+  status) if running; then echo "running at $URL"; else echo "stopped"; fi ;;
+  logs) if has_service; then journalctl --user -u nocoboard.service -n 100 --no-pager; else tail -n 100 "$LOG"; fi ;;
+  demo) NOCOBOARD_PORT=47339 TASK_BOARD_DEMO=1 exec "$PY" -B "$APP/board.py" --port 47339 ;;
+  uninstall)
+    if has_service; then
+      systemctl --user disable --now nocoboard.service >/dev/null 2>&1 || true
+      rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/nocoboard.service"
+      systemctl --user daemon-reload
+    fi
+    rm -f "$HOME/.local/bin/nocoboard" "${XDG_DATA_HOME:-$HOME/.local/share}/applications/nocoboard.desktop"
+    if [ "${2:-}" = "--purge" ]; then rm -rf "${XDG_CONFIG_HOME:-$HOME/.config}/nocoboard"; fi
+    rm -rf "$DATA"
+    echo "NocoBoard removed.${2:+ Settings and sign-in removed too.}" ;;
+  *) echo "usage: nocoboard [open|start|stop|restart|status|logs|demo|uninstall [--purge]]" >&2; exit 2 ;;
+esac

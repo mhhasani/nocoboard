@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 32" role="img" aria-label="NocoBoard">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7730e8"/><stop offset="1" stop-color="#c026d3"/></linearGradient></defs>
+  <rect x="1" y="2" width="28" height="28" rx="8" fill="url(#g)"/>
+  <rect x="7" y="8" width="4.5" height="16" rx="2.2" fill="#fff"/>
+  <rect x="12.8" y="8" width="4.5" height="11" rx="2.2" fill="#fff" opacity=".85"/>
+  <rect x="18.6" y="8" width="4.5" height="7" rx="2.2" fill="#fff" opacity=".7"/>
+  <text x="36" y="22" font-family="Geist, system-ui, sans-serif" font-size="15" font-weight="800" fill="#2a1259">Noco<tspan fill="#7730e8">Board</tspan></text>
+</svg>

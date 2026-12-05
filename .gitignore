@@ -1,0 +1,5 @@
+local-team.toml
+brand/
+__pycache__/
+*.tmp
+.DS_Store

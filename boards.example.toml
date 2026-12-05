@@ -1,0 +1,11 @@
+# Run ./start.sh --boards boards.example.toml to preview two independent boards.
+# For a live board replace "demo = true" with "config = 'team-name.toml'".
+[[board]]
+name = "Studio"
+port = 47331
+demo = true
+
+[[board]]
+name = "Platform"
+port = 47332
+demo = true

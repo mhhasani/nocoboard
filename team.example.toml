@@ -1,0 +1,56 @@
+# Optional. The setup page writes ~/.config/nocoboard/board.toml for you; use this file only to fine-tune.
+# Save a copy as local-team.toml next to board.py (git-ignored) or point TASK_BOARD_CONFIG at it.
+team_name = "Example Product Team"
+# logo = "brand/logo.svg"            # Optional: your logo (svg, png, webp or jpg), shown in the top bar.
+# background = "brand/photo.webp"    # Optional: photo for the "Glass" board background.
+timezone = "Europe/London"         # IANA time zone for the agenda and timestamps.
+noco_url = "https://noco.example.org"
+workspace_id = "replace_workspace_id"
+base_id = "replace_base_id"
+table_id = "replace_table_id"
+# team_view_id = "replace_team_view_id"   # Optional: a NocoDB view that defines "Entire team".
+# my_email = "me@example.org"             # Optional: found from your NocoDB sign-in.
+mcp_server_name = "nocodb"
+# noco_token_file = "~/.config/nocodb/token"   # Optional read-only REST fallback.
+# links_file = "links.json"                   # Optional key-to-MR overrides.
+# issue_key_pattern = '\b[A-Z][A-Z0-9]+-\d+\b'
+
+# Map canonical field names to your table's actual titles. Omit an override
+# when its field has the usual name. Use "" for any missing optional column.
+[fields]
+Id = "Id"
+Name = "Name"
+Owner = "Owner"
+Status = "Status"
+# "Parent Tasks" = "Parent"
+# Sprint = ""
+
+# Optional. Board columns in order, as your Status field names them, and which of them count as finished,
+# in review or in testing. Leave them out to use the default columns.
+# statuses = ["To Do", "Doing", "Review", "Testing", "Done"]
+# done_statuses = ["Done"]
+# review_statuses = ["Review"]
+# qa_statuses = ["Testing"]
+
+# Map board statuses and priorities to your table's distinct option names.
+# Task Board displays the canonical English labels and writes the source labels.
+# [status_values]
+# "Not Started" = "Todo"
+# "Wait for Review" = "Review"
+# Done = "Complete"
+#
+# [priority_values]
+# High = "P1"
+# Medium = "P2"
+# Low = "P3"
+
+# Optional. Uncomment to enable GitLab.
+# [gitlab]
+# url = "https://gitlab.example.org"
+# project = "teams/product"
+# author_id = 123
+# token_file = "~/.config/gitlab/token"
+# checkout = "~/work/product"
+# release_tags = ['v\d+\.\d+\.\d+']
+
+# only_own_tasks = true          # Optional: allow edits only on tasks you own (default: anyone NocoDB lets you edit).
