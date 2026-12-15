@@ -53,6 +53,12 @@ mkdir -p "$BIN"
 ln -sf "$APP/nocoboard" "$BIN/nocoboard"
 
 # 5. App-menu launcher.
+# On Wayland, Chrome ignores --class for --app windows and names them chrome-<host>__<path>-<profile>;
+# X11 windows keep the class "nocoboard", which already matches this file's name.
+WM_CLASS=nocoboard
+if command -v google-chrome >/dev/null 2>&1 || command -v google-chrome-stable >/dev/null 2>&1; then
+  WM_CLASS="chrome-127.0.0.1__-Default"
+fi
 mkdir -p "$DATA/../applications"
 cat > "$DATA/../applications/nocoboard.desktop" <<EOF
 [Desktop Entry]
@@ -64,7 +70,7 @@ Icon=$APP/assets/icon.svg
 Terminal=false
 SingleMainWindow=true
 Categories=Office;ProjectManagement;
-StartupWMClass=nocoboard
+StartupWMClass=$WM_CLASS
 EOF
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$DATA/../applications" 2>/dev/null || true
 
