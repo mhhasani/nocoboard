@@ -5,6 +5,7 @@ import json
 import os
 import re
 import subprocess
+import sys
 import time
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -34,6 +35,8 @@ REPO = GITLAB.get("checkout") if GITLAB else None
 RELEASE_PATTERNS = tuple(re.compile(value) for value in (GITLAB or {}).get("release_tags", []))
 FIELD_NAMES = SETTINGS["fields"]
 FIELDS = list(filter(None, FIELD_NAMES.values()))
+REQUIRED_FIELDS = ("Id", "Name", "Status", "Owner")
+REPORTED_MISSING = set()
 VALUE_MAPS = {"Status": SETTINGS.get("status_values", {}), "Priority": SETTINGS.get("priority_values", {})}
 KEY = re.compile(SETTINGS["issue_key_pattern"], re.I)
 MR_MARK = re.compile(r"(?<!\w)!(\d+)\b")
@@ -177,7 +180,7 @@ class NocoMCP:
 def mcp_rows(client, filter_=None, *, view_id=None):
     result = []
     page = 1
-    options = {"fields": FIELDS, "pageSize": 100}
+    options = {"fields": table_fields(), "pageSize": 100}
     if filter_:
         options["filter"] = filter_ | {"field": FIELD_NAMES[filter_["field"]]}
     if view_id:
@@ -242,7 +245,22 @@ def person_token(person):
 def table_schema(bucket):
     """The table's field definitions, read at most every 10 minutes."""
     token = noco_oauth_token()
-    return NocoMCP(token).read("getTableSchema") if token else {}
+    return NocoMCP(token).read("getTableSchema", includeSystem=True) if token else {}
+
+
+def table_fields():
+    """The mapped fields the table still has: NocoDB rejects a whole query that names a missing field."""
+    titles = {item.get("title") for item in table_schema(int(time.time()) // 600).get("fields", [])}
+    if not titles:
+        return FIELDS
+    missing = {key: name for key, name in FIELD_NAMES.items() if name and name not in titles}
+    if missing.keys() & set(REQUIRED_FIELDS):
+        raise SourceError("noco_fields")
+    if new := set(missing.values()) - REPORTED_MISSING:
+        REPORTED_MISSING.update(new)
+        print("NocoBoard: skipping fields the table no longer has: " + ", ".join(sorted(new))
+              + ". Map them under [fields] in the board config.", file=sys.stderr)
+    return [name for name in FIELDS if name in titles]
 
 
 def schema_field(field, bucket):
@@ -410,14 +428,19 @@ def read_noco():
             mcp_error = error
     try:
         return read_rest_tasks()
-    except HTTPError as error:
-        if error.code == 401:
+    except (HTTPError, FileNotFoundError, SourceError) as rest_error:
+        # An MCP failure other than a refused token is the real cause; the REST fallback token may simply be stale.
+        if mcp_error is not None and not refused(mcp_error):
+            raise mcp_error from None
+        if refused(rest_error) or refused(mcp_error):
             raise SourceError("noco_expired") from None
+        if isinstance(rest_error, FileNotFoundError):
+            raise SourceError("credentials") from None
         raise
-    except FileNotFoundError:
-        if isinstance(mcp_error, HTTPError) and mcp_error.code == 401:
-            raise SourceError("noco_expired") from None
-        raise mcp_error or SourceError("credentials")
+
+
+def refused(error):
+    return isinstance(error, HTTPError) and error.code == 401
 
 
 def comparable(key, fields):
